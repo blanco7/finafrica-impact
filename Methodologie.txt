@@ -1,0 +1,95 @@
+Structure du Notebook AXE A - Microfinance / FinAfrica
+Le notebook doit être organisé en 7 sections comme prévu dans la structure existante :
+---
+Section 1 : Imports & Configuration
+- pandas, numpy, matplotlib, seaborn, scipy, sklearn
+- settings : figure figsize (12,6), style whitegrid
+- path data : microfinance_axeA.csv
+---
+Section 2 : Chargement & Contrôle Qualité
+- df.shape → 400 lignes × 25 colonnes
+- dtypes : 11 str, 8 int, 6 float
+- missing rates : 
+  • taux_remboursement_pct : 6%
+  • revenu_avant_fcfa : 5%
+  • epargne_fcfa : 5%
+  • score_satisfaction : 4%
+  • distance_service_km : 3%
+- 0 doublons
+---
+Section 3 : Variables Dérivées
+df_model = df.copy()
+- impact_revenu_abs = revenu_apres - revenu_avant
+- impact_positif_flag = (impact > 0)
+- log_montant_pret = log1p(montant_pret)
+- log_revenu_avant = log1p(revenu_avant)
+- log_revenu_apres = log1p(revenu_apres)
+- TODO : imputation justifiée pour revenu_avant manquant
+---
+Section 4 : Exploration Descriptive
+Stats clés à calculer :
+Genre        : Femme 256 (64%), Homme 144 (36%)
+Régions     : Vallée du Bandama 113, Zanzan 101, Cavally 85, Bélier 64, Marahoué 37
+Âge moyen   : 37 ans (18-72)
+Montant prêt: médiane 297 500 FCFA (moyenne 346 030 - étalée)
+Variation revenu : médiane +23.9% (moyenne 23.5%)
+Défaut      : 47.25% des bénéficiaires
+Visualisations à produire :
+- Boxplot : variation_revenu_pct par genre
+- Boxplot : variation_revenu_pct par région
+- Histogramme : distribution revenu_avant / revenu_apres (log scale)
+- Barplot : activité × genre (Chi²)
+- Heatmap corrélations : variables numériques
+---
+Section 5 : Tests Statistiques
+Test t apparié (impact revenu global) :
+H0 : revenu_avant = revenu_apres
+→ Tester avec et sans outliers
+→ Calculer Cohen's d (taille d'effet)
+→ Présenter médiane au bailleur, pas moyenne
+Chi² (genre × activité, genre × zone) :
+- Test d'indépendance
+-残差分析 pour voir modalités qui contribuent
+ANOVA à 1 facteur (variation_revenu ~ région) :
+- Si significatif → post-hoc Tukey HSD
+- Identifier QUELLE région diffère et POURQUOI (contexte terrain)
+---
+Section 6 : Segmentation & Profils (ACP / ACM)
+ACP (variables quantitatives) :
+Variables : age, montant_pret, duree_pret, impact_revenu_abs, 
+            taux_remboursement, score_satisfaction
+- Standardiser avant ACP
+- PC1, PC2 → plan factoriel
+- Nommer les quadrants avec sens métier :
+  • "Bénéficiaire dynamique urbain" 
+  • "Agriculteur de subsistance isolé"
+ACM (variables qualitatives) :
+Variables : region, genre, niveau_education, activite_principale, type_pret
+- 4-5 profils nommés
+- Chi² pour tester association
+---
+Section 7 : Score de Risque (Régression Logistique)
+Cible : defaut_flag
+Features :
+- genre, age, montant_pret, duree_pret
+- taux_remboursement_pct (si disponible)
+- region, type_pret
+- tontine_avant, mobile_money
+Validation :
+- Train/test split 80/20
+- AUC-ROC (pas accuracy !)
+- Recall sur classe minoritaire
+- Odds ratios pour interprétation
+- VIF si multicolinéarité suspectée
+---
+Livrables à produire :
+Livrable	Description
+notebook_complet.ipynb	Tout le code + commentaires
+Dashboard interactif	Plots altair/plotly ou seaborn avec filtres
+Présentation 8 slides	"Rapport d'évaluation d'impact FinAfrica"
+---
+**Questions critiques à adresser dans le notebook :**
+1. Les 20 valeurs manquantes dans `revenu_avant` - pourquoi ? Imputation par médiane justifiée ?
+2. La variation de +23.5% est-elle due au programme ou à la saison ?
+3. Les femmes en milieu rural - oublié·es dans les moyennes ?
+4. Le modèle de défaut ne favorise-t-il pas les hommes (plus nombreux dans le dataset) ?
